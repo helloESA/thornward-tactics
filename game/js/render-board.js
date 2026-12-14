@@ -171,7 +171,7 @@ export function button(ctx, ui, id, x, y, w, h, label, opts) {
   ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
   const tc = opts.green || opts.purple || opts.dark ? '#f7efdb' : '#3a2a10';
   fitText(ctx, label, x + w / 2, y + h / 2 + 1, w - 24,
-    `600 ${opts.fontSize || 19}px Fredoka, sans-serif`, disabled ? '#e8e2d2' : tc, 'center');
+    `600 ${opts.fontSize || 19}px Fredoka, sans-serif`, disabled ? '#33302a' : tc, 'center');
   if (!disabled) ui.hits.push({ x, y, w, h, id, data: opts.data });
 }
 
@@ -393,7 +393,7 @@ export function drawBattleBoard(ctx, B, ui, t) {
   for (const { u, pos } of namePlates) {
     const label = u.name.toUpperCase();
     ctx.save(); ctx.font = '700 11px Fredoka, sans-serif';
-    const w = Math.min(BOARD.cell * 1.5, ctx.measureText(label).width + 18);
+    const w = Math.min(BOARD.cell * 2.1, ctx.measureText(label).width + 18);
     const x = Math.max(BOARD.x + 2, Math.min(pos.cx - w / 2, BOARD.x + BOARD.w - w - 2));
     const y = Math.min(pos.cy + BOARD.cell * 0.40, BOARD.y + BOARD.h - 20);
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
@@ -449,26 +449,26 @@ export function drawBattleBoard(ctx, B, ui, t) {
   ctx.restore();
 }
 function drawUnitBars(ctx, u, pos) {
-  const w = BOARD.cell * 0.84, x = pos.cx - w / 2, y = pos.cy - BOARD.cell * 0.56;
-  ctx.fillStyle = 'rgba(16,24,18,0.80)'; roundRect(ctx, x - 2, y - 2, w + 4, 16, 7); ctx.fill();
+  const w = BOARD.cell * 0.84, x = pos.cx - w / 2, y = pos.cy - BOARD.cell * 0.60;
+  ctx.fillStyle = 'rgba(16,24,18,0.85)'; roundRect(ctx, x - 2, y - 2, w + 4, 21, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(240,220,170,0.55)'; ctx.lineWidth = 1;
-  roundRect(ctx, x - 2, y - 2, w + 4, 16, 7); ctx.stroke();
+  roundRect(ctx, x - 2, y - 2, w + 4, 21, 7); ctx.stroke();
   const frac = Math.max(0, u.hp / u.maxHp);
   const g = ctx.createLinearGradient(x, y, x, y + 7);
   if (u.side === 'hero') { g.addColorStop(0, '#63d17e'); g.addColorStop(1, '#2e8a45'); }
   else { g.addColorStop(0, '#f07070'); g.addColorStop(1, '#b83333'); }
-  ctx.fillStyle = g; roundRect(ctx, x, y, Math.max(4, w * frac), 7, 3); ctx.fill();
+  ctx.fillStyle = g; roundRect(ctx, x, y, Math.max(4, w * frac), 5, 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  roundRect(ctx, x + 1, y + 1, Math.max(2, w * frac - 2), 2.5, 1); ctx.fill();
+  roundRect(ctx, x + 1, y + 1, Math.max(2, w * frac - 2), 2, 1); ctx.fill();
   ctx.fillStyle = '#f7efdb'; ctx.font = '800 10px Nunito, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('HP ' + u.hp + ' / ' + u.maxHp, pos.cx, y + 4);
+  ctx.fillText('HP ' + u.hp + ' / ' + u.maxHp, pos.cx, y + 13);
   const tags = [];
   if (u.poison) tags.push('☠' + u.poison);
   if (u.burn) tags.push('♨' + u.burn);
   if (u.stun) tags.push('✦stun');
   if (u.buffAtk) tags.push('▲' + u.buffAtk);
   if (tags.length) { ctx.font = '800 10px Nunito, sans-serif'; ctx.fillStyle = '#f0c75e';
-    ctx.fillText(tags.join(' '), pos.cx, y + 22); }
+    ctx.fillText(tags.join(' '), pos.cx, y + 27); }
 }
 export { key, hedgeAt };

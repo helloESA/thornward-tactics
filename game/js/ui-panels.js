@@ -126,7 +126,7 @@ export function drawTopBar(ctx, G, t) {
     fitText(ctx, 'G', 1030, 52, 24, '900 16px Cinzel, serif', '#7a5410', 'center');
   }
   fitText(ctx, String(G.save.gold), 1056, 51, 92, '700 26px Fredoka, sans-serif', COLORS.cream, 'left');
-  button(ctx, G.ui, 'mute', 1156, 28, 86, 46, G.save.muted ? '♪ off' : '♪ on', { dark: true, fontSize: 17 });
+  button(ctx, G.ui, 'mute', 1156, 28, 86, 46, G.save.muted ? 'Sound off' : 'Sound on', { dark: true, fontSize: 15 });
 }
 
 export function drawBottomBar(ctx, G) {
@@ -186,8 +186,10 @@ export function drawTitle(ctx, G, t) {
   button(ctx, G.ui, 'to-campaign', 210, 466, 380, 62, '⚔  Begin the Campaign', { green: true, fontSize: 24 });
   button(ctx, G.ui, 'toggle-permadeath', 760, 466, 380, 62,
     'Permadeath: ' + (G.save.permadeath ? 'ON' : 'OFF'), { dark: true, fontSize: 21 });
-  fitText(ctx, 'Mouse + keyboard · progress saves in your browser', 640, 700, 560,
-    '700 15px Nunito, sans-serif', COLORS.muted, 'center');
+  ctx.save(); ctx.fillStyle = 'rgba(10,17,34,0.72)';
+  roundRect(ctx, 400, 664, 480, 30, 15); ctx.fill(); ctx.restore();
+  fitText(ctx, 'Mouse + keyboard · progress saves in your browser', 640, 680, 460,
+    '700 15px Nunito, sans-serif', COLORS.cream, 'center');
 }
 
 // ---------- campaign map ----------
@@ -216,12 +218,17 @@ export function drawCampaign(ctx, G, t) {
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = hover ? '#ffffff' : '#d9a441'; ctx.lineWidth = hover ? 3.4 : 2.4; ctx.stroke();
     ctx.restore();
-    fitText(ctx, cleared ? '✓' : String(m.id), p.x, p.y - 8, 70,
-      '900 34px Cinzel, serif', unlocked ? '#2e2418' : '#8a94a8', 'center');
-    fitText(ctx, m.objective.toUpperCase(), p.x, p.y + 22, 84,
-      '800 12px Nunito, sans-serif', unlocked ? '#4a3a18' : '#8a94a8', 'center');
+    fitText(ctx, cleared ? '✓' : String(m.id), p.x, p.y - 14, 70,
+      '900 32px Cinzel, serif', unlocked ? '#2e2418' : '#aab4c8', 'center');
+    if (cleared) fitText(ctx, String(m.id), p.x, p.y + 8, 40,
+      '800 13px Nunito, sans-serif', '#173d22', 'center');
+    // objective on a dark pill: cream on near-black passes contrast on any node fill
+    ctx.save(); ctx.fillStyle = 'rgba(12,20,16,0.82)';
+    roundRect(ctx, p.x - 34, p.y + 18, 68, 19, 9); ctx.fill(); ctx.restore();
+    fitText(ctx, m.objective.toUpperCase(), p.x, p.y + 28, 62,
+      '800 11px Nunito, sans-serif', '#f7efdb', 'center');
     fitText(ctx, m.title, p.x, p.y + 72, 150, '600 16px Fredoka, sans-serif',
-      unlocked ? COLORS.cream : '#7a8498', 'center');
+      unlocked ? COLORS.cream : '#a8b2c6', 'center');
     if (unlocked) G.ui.hits.push({ x: p.x - 52, y: p.y - 52, w: 104, h: 104, id: 'mission-' + m.id, data: m.id });
   });
   for (let i = 0; i < 9; i++)
@@ -271,14 +278,14 @@ export function drawDeploy(ctx, G, t) {
       ctx.fillStyle = h.dead ? '#2a2226' : '#1d2c4e'; ctx.fill();
       ctx.strokeStyle = selected ? '#ffffff' : '#a87c2a'; ctx.lineWidth = selected ? 3 : 1.8; ctx.stroke(); }
     drawUnitSprite(ctx, { uid: 500 + i, side: 'hero', cls: c.id, gear: c.gear, cloak: c.cloak,
-      trim: c.trim, skin: c.skin, promoted: h.level >= 5 }, x + 40, y + 52, 84, t, G.ui.reducedMotion);
+      trim: c.trim, skin: c.skin, promoted: h.level >= 5 }, x + 34, y + 54, 66, t, G.ui.reducedMotion);
     const ink = chosen ? COLORS.ink : COLORS.cream;
-    fitText(ctx, c.hero, x + 78, y + 24, 86, '600 17px Fredoka, sans-serif', ink, 'left');
-    fitText(ctx, c.name, x + 78, y + 46, 88, '800 11px Nunito, sans-serif',
+    fitText(ctx, c.hero, x + 72, y + 24, 92, '600 17px Fredoka, sans-serif', ink, 'left');
+    fitText(ctx, c.name, x + 72, y + 46, 92, '800 11px Nunito, sans-serif',
       chosen ? '#6e5a35' : COLORS.muted, 'left');
     fitText(ctx, h.dead ? 'FALLEN' : 'Lv ' + h.level + (h.level >= 5 ? ' ★' : '') +
-      ' · HP ' + c.hp, x + 78, y + 66, 88, '800 12px Nunito, sans-serif', ink, 'left');
-    fitText(ctx, '⚔' + c.atk + ' ◆' + c.def + ' ➶' + c.range[1], x + 78, y + 86, 88,
+      ' · HP ' + c.hp, x + 72, y + 66, 92, '800 12px Nunito, sans-serif', ink, 'left');
+    fitText(ctx, '⚔' + c.atk + ' ◆' + c.def + ' ➶' + c.range[1], x + 72, y + 86, 92,
       '800 12px Nunito, sans-serif', chosen ? '#6e5a35' : COLORS.muted, 'left');
     if (!h.dead) G.ui.hits.push({ x, y, w: 168, h: 108, id: 'hero-' + c.id, data: c.id });
   });
@@ -389,7 +396,7 @@ export function drawBattlePanel(ctx, G, t) {
       rows.push(['act-plant', '❧  Plant Thorn Hedge', { green: true }]);
       rows.push(['act-item', '✚  Use Item', { dark: true }]);
     }
-    rows.push(['act-wait', '✓  Wait / End Turn', {}]);
+    rows.push(['act-wait', '✓  Wait / End Turn', { dark: true }]);
     rows.forEach(([id, label, opts], i) =>
       button(ctx, ui, id, bx, y + i * 47, bw, 42, label, { ...opts, fontSize: 18 }));
     y += rows.length * 47 + 6;
