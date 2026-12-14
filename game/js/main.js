@@ -25,6 +25,7 @@ const G = { screen: 'title', save: loadSave(), B: null, mission: null,
   ui: { hits: [], hoverId: null, cursor: null, danger: false, dangerSet: null,
     moveTiles: null, targetTiles: null, plantTiles: null, forecast: null,
     active: null, inspect: null, mode: 'move', busy: false, hint: '',
+    idleHint: null, lastInputAt: performance.now(),
     animPos: {}, flash: {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches } };
 let floaters = [], particles = [], shake = 0, resultApplied = false;
 const sleep = ms => new Promise(r => setTimeout(r, G.ui.reducedMotion ? Math.min(ms, 60) : ms));
@@ -40,6 +41,89 @@ function beginBattle() {
   advanceActivation();
 }
 function refreshDanger() { if (G.B) G.ui.dangerSet = E.dangerTiles(G.B); }
+
+// ---------- idle hint ----------
+// After ~12s without deliberate input on a player activation, offer a gentle
+// suggestion: a pulsing ring on the recommended tile/target plus one line of
+// advice in the panel. Any click or keypress dismisses it; the timer resets
+// every activation. It never moves a unit by itself.
+const IDLE_HINT_MS = 12000;
+function noteInput() { G.ui.lastInputAt = performance.now(); G.ui.idleHint = null; }
+function computeIdleHint() {
+  const B = G.B, ui = G.ui, a = ui.active;
+  if (!B || !a || a.side !== 'hero' || ui.busy || B.result) return null;
+  const danger = ui.dangerSet || new Set();
+  const spots = (!a.moved && !a.acted)
+    ? [...E.reachable(B, a).tiles.keys()].map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; })
+    : [{ x: a.x, y: a.y }];
+  const foes = B.units.filter(u => u.alive && u.side === 'foe');
+  if (!foes.length) return null;
+  const home = { x: a.x, y: a.y };
+  let best = null;
+  for (const spot of spots) {
+    a.x = spot.x; a.y = spot.y; // forecast reads attacker position; restored below
+    for (const foe of foes) {
+      const d = E.dist(a, foe);
+      if (d < a.range[0] || d > a.range[1]) continue;
+      const f = E.forecast(B, a, foe);
+      const kill = f.dmg >= foe.hp + foe.shield;
+      let score = f.dmg * f.hit / 100 + (kill ? 60 : 0)
+        - (f.canCounter ? f.counterDmg * 0.55 : 0)
+        - (danger.has(E.key(spot.x, spot.y)) ? 2.5 : 0)
+        - (spot.x === home.x && spot.y === home.y ? 0 : 0.4);
+      if (!best || score > best.score) best = { score, spot, foe, f, kill };
+    }
+  }
+  a.x = home.x; a.y = home.y;
+  if (best && !a.acted) {
+    const moved = best.spot.x !== home.x || best.spot.y !== home.y;
+    const skillReady = a.skill && a.cdLeft === 0 &&
+      ['aoe', 'poison', 'stun', 'drain', 'knock'].includes(a.skill.type);
+    const text = moved
+      ? `Hint: move ${a.name} to the glowing tile, then strike ${best.foe.name} ` +
+        `(${best.f.dmg} dmg, ${best.f.hit}%${best.kill ? ' — a kill' : ''})` +
+        (skillReady ? `, or unleash ${a.skill.name}.` : '.')
+      : `Hint: strike ${best.foe.name} now — ${best.f.dmg} damage at ${best.f.hit}%` +
+        (best.kill ? ', enough to finish it.' : '.') +
+        (skillReady ? ` ${a.skill.name} is ready too.` : '');
+    return { x: best.spot.x, y: best.spot.y, tx: best.foe.x, ty: best.foe.y, text };
+  }
+  if (!a.moved && !a.acted) { // no strike in reach: close in, preferring safe ground
+    let bestSpot = null;
+    for (const spot of spots) {
+      const nearest = Math.min(...foes.map(f => Math.abs(f.x - spot.x) + Math.abs(f.y - spot.y)));
+      const score = -nearest * 3 - (danger.has(E.key(spot.x, spot.y)) ? 4 : 0)
+        + (E.terrainAt(B, spot.x, spot.y).def || 0);
+      if (!bestSpot || score > bestSpot.score) bestSpot = { score, spot, nearest };
+    }
+    if (bestSpot && (bestSpot.spot.x !== home.x || bestSpot.spot.y !== home.y)) {
+      const foe = foes.reduce((m, f) =>
+        Math.abs(f.x - home.x) + Math.abs(f.y - home.y) < Math.abs(m.x - home.x) + Math.abs(m.y - home.y) ? f : m);
+      return { x: bestSpot.spot.x, y: bestSpot.spot.y, tx: foe.x, ty: foe.y,
+        text: `Hint: no strike in reach — move ${a.name} to the glowing tile to close on ${foe.name}` +
+          (danger.has(E.key(bestSpot.spot.x, bestSpot.spot.y)) ? ', but mind the danger there.' : ' from safe ground.') };
+    }
+  }
+  if (!a.acted) { // plant a hedge toward the nearest foe
+    const foe = foes.reduce((m, f) => E.dist(a, f) < E.dist(a, m) ? f : m);
+    const tiles = [[1,0],[-1,0],[0,1],[0,-1]]
+      .map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy }))
+      .filter(p => E.inGrid(p.x, p.y) && !E.unitAt(B, p.x, p.y) && !E.hedgeAt(B, p.x, p.y) &&
+        B.grid[p.y][p.x] !== 'river')
+      .sort((p, q) => (Math.abs(p.x - foe.x) + Math.abs(p.y - foe.y)) -
+        (Math.abs(q.x - foe.x) + Math.abs(q.y - foe.y)));
+    if (tiles.length) return { x: tiles[0].x, y: tiles[0].y, tx: foe.x, ty: foe.y,
+      text: `Hint: plant a thorn hedge on the glowing tile — it will grow between ${a.name} and ${foe.name}.` };
+  }
+  return { x: a.x, y: a.y, tx: null, ty: null,
+    text: `Hint: nothing better on offer — Wait ends ${a.name}'s activation safely.` };
+}
+function updateIdleHint(now) {
+  const ui = G.ui;
+  if (G.screen !== 'battle' || !G.B || G.B.result || ui.busy ||
+      !ui.active || ui.active.side !== 'hero') { ui.idleHint = null; return; }
+  if (!ui.idleHint && now - ui.lastInputAt > IDLE_HINT_MS) ui.idleHint = computeIdleHint();
+}
 function setMode(mode) {
   const ui = G.ui, B = G.B, a = ui.active;
   ui.mode = mode; ui.moveTiles = null; ui.targetTiles = null; ui.plantTiles = null; ui.forecast = null;
@@ -109,6 +193,7 @@ function burst(x, y, color, n) {
       color, t0: performance.now(), life: 550 + Math.random() * 450 }); }
 }
 async function finishActivation(unit) {
+  if (!G.B) return; // retreated mid-activation
   E.endActivation(G.B, unit);
   drainEvents(); refreshDanger(); setIntents(G.B);
   if (await checkEnd()) return;
@@ -152,7 +237,7 @@ async function advanceActivation() {
     await sleep(600);
     return finishActivation(unit);
   }
-  if (unit.side === 'hero') { ui.busy = false; setMode('move'); sfx.select(); }
+  if (unit.side === 'hero') { ui.busy = false; setMode('move'); sfx.select(); noteInput(); }
   else { ui.busy = true; setMode('done'); await runEnemy(unit); }
 }
 async function runEnemy(unit) {
@@ -197,6 +282,7 @@ async function playerMoveTo(x, y) {
   G.ui.busy = true; setMode('done');
   await animatePath(a, path);
   a.moved = true; G.ui.busy = false;
+  noteInput(); // fresh decision point: restart the idle timer
   refreshDanger();
   if (await checkEnd()) return;
   setMode('attack'); // flow straight into choosing a strike; Esc returns to menu
@@ -243,6 +329,7 @@ function updateHoverForecast(t) {
   else if (ui.mode === 'attack') ui.forecast = null;
 }
 canvas.addEventListener('pointerdown', ev => {
+  noteInput();
   initAudio(G.save.muted);
   const p = canvasPos(ev);
   const hit = [...G.ui.hits].reverse().find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h);
@@ -334,6 +421,7 @@ function handleHit(hit) {
   else if (id === 'act-wait') { ui.busy = true; finishActivation(a).then(() => { ui.busy = false; }); }
 }
 document.addEventListener('keydown', ev => {
+  noteInput();
   initAudio(G.save.muted);
   const ui = G.ui;
   if (G.screen !== 'battle' || !G.B) {
@@ -370,6 +458,7 @@ document.addEventListener('keydown', ev => {
 // ---------- render loop ----------
 function frame(now) {
   const t = now / 1000;
+  updateIdleHint(now);
   G.ui.hits = [];
   ctx.save();
   if (shake > 0.2) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);

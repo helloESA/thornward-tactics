@@ -35,37 +35,72 @@ function brushDabs(ctx, x, y, r, color, seed) {
 
 function drawWarden(ctx, u, s) {
   const cloak = u.cloak, trim = u.trim;
-  // cloak body: bell shape with painted folds
-  poly(ctx, [[-0.30,0.46],[-0.20,-0.08],[-0.10,-0.20],[0.10,-0.20],[0.20,-0.08],[0.30,0.46]], cloak);
-  poly(ctx, [[-0.30,0.46],[-0.20,-0.08],[-0.05,-0.16],[-0.06,0.46]], shade(cloak, -26));
-  poly(ctx, [[0.10,-0.20],[0.20,-0.08],[0.30,0.46],[0.16,0.46]], shade(cloak, 22)); // rim light side
-  stroke(ctx, [[-0.30,0.46],[0.30,0.46]], trim, 0.045 * s);
-  stroke(ctx, [[-0.12,0.02],[0.12,0.02]], shade(cloak, -40), 0.05 * s); // belt
-  blob(ctx, 0, 0.02, 0.045, 0.045, trim);
-  brushDabs(ctx, 0, 0.18, 0.26, '#ffffff', u.uid * 7 + 1);
+  // heroic cloak: broad shoulders, long bell to the tile floor, painted folds
+  poly(ctx, [[-0.35,0.47],[-0.26,-0.04],[-0.15,-0.20],[0.15,-0.20],[0.26,-0.04],[0.35,0.47]], cloak);
+  poly(ctx, [[-0.35,0.47],[-0.26,-0.04],[-0.08,-0.17],[-0.09,0.47]], shade(cloak, -30));
+  poly(ctx, [[0.12,-0.20],[0.26,-0.04],[0.35,0.47],[0.18,0.47]], shade(cloak, 26)); // lit side
+  // fold lines + hem trim, two rows like the mockup's stitched cloak edge
+  stroke(ctx, [[-0.16,-0.02],[-0.20,0.44]], shade(cloak, -38), 0.028 * s);
+  stroke(ctx, [[0.02,-0.04],[0.01,0.44]], shade(cloak, -30), 0.024 * s);
+  stroke(ctx, [[0.17,-0.02],[0.23,0.44]], shade(cloak, -18), 0.024 * s);
+  stroke(ctx, [[-0.35,0.47],[0.35,0.47]], trim, 0.05 * s);
+  stroke(ctx, [[-0.33,0.415],[0.33,0.415]], shade(trim, -25), 0.022 * s);
+  // chest plate / tunic panel with trim piping
+  poly(ctx, [[-0.14,-0.18],[0.14,-0.18],[0.11,0.10],[-0.11,0.10]], shade(cloak, 14));
+  stroke(ctx, [[-0.14,-0.18],[0,0.02],[0.14,-0.18]], trim, 0.03 * s);
+  stroke(ctx, [[-0.13,0.02],[0.13,0.02]], shade(cloak, -44), 0.055 * s); // belt
+  blob(ctx, 0, 0.02, 0.05, 0.05, trim);
+  blob(ctx, 0, 0.02, 0.026, 0.026, shade(trim, 35));
+  brushDabs(ctx, 0, 0.20, 0.30, '#ffffff', u.uid * 7 + 1);
+  brushDabs(ctx, -0.12, 0.30, 0.20, '#000000', u.uid * 11 + 3);
+  // shoulder pads / pauldrons, gold rim on the dusk-lit (right) side
+  blob(ctx, -0.24, -0.10, 0.11, 0.09, shade(cloak, -14));
+  blob(ctx, 0.24, -0.10, 0.11, 0.09, shade(cloak, 18));
+  ctx.save(); ctx.strokeStyle = 'rgba(245,205,120,0.9)'; ctx.lineWidth = 0.03 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0.24, -0.10, 0.105, -1.2, 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.26, -0.02); ctx.quadraticCurveTo(0.34, 0.20, 0.35, 0.45); ctx.stroke();
+  ctx.restore();
   // sleeves reaching to the weapon hand, scarf collar
-  stroke(ctx, [[-0.16,-0.06],[-0.30,0.14]], shade(cloak,-16), 0.11*s);
-  stroke(ctx, [[0.16,-0.06],[0.29,0.12]], shade(cloak,-8), 0.11*s);
-  blob(ctx, -0.31, 0.16, 0.055, 0.055, u.skin);
+  stroke(ctx, [[-0.20,-0.04],[-0.33,0.16]], shade(cloak,-16), 0.12*s);
+  stroke(ctx, [[0.20,-0.04],[0.32,0.14]], shade(cloak,-6), 0.12*s);
+  blob(ctx, -0.34, 0.18, 0.058, 0.058, u.skin);
+  blob(ctx, 0.33, 0.16, 0.058, 0.058, u.skin);
   poly(ctx, [[-0.13,-0.18],[0.13,-0.18],[0,-0.02]], trim);
   poly(ctx, [[-0.13,-0.18],[0,-0.02],[-0.05,-0.18]], shade(trim,-30));
-  // head
-  blob(ctx, 0, -0.30, 0.155, 0.165, u.skin);
-  blob(ctx, 0.05, -0.34, 0.09, 0.10, shade(u.skin, 18));
-  blob(ctx, -0.055, -0.30, 0.018, 0.026, '#2b2118'); blob(ctx, 0.055, -0.30, 0.018, 0.026, '#2b2118');
+  // head, framed by hair falling to the shoulders
+  poly(ctx, [[-0.16,-0.42],[-0.19,-0.10],[-0.10,-0.16],[-0.11,-0.40]], shade(cloak, -34));
+  poly(ctx, [[0.16,-0.42],[0.19,-0.10],[0.10,-0.16],[0.11,-0.40]], shade(cloak, -22));
+  blob(ctx, 0, -0.30, 0.16, 0.175, u.skin);
+  blob(ctx, 0.055, -0.35, 0.095, 0.105, shade(u.skin, 18));
+  ctx.save(); ctx.strokeStyle = 'rgba(245,205,120,0.75)'; ctx.lineWidth = 0.022 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -0.30, 0.16, -0.9, 0.55); ctx.stroke(); ctx.restore();
+  blob(ctx, -0.057, -0.30, 0.019, 0.028, '#2b2118'); blob(ctx, 0.057, -0.30, 0.019, 0.028, '#2b2118');
+  blob(ctx, -0.050, -0.312, 0.007, 0.009, '#ffffff'); blob(ctx, 0.064, -0.312, 0.007, 0.009, '#ffffff');
   stroke(ctx, [[-0.035,-0.225],[0.035,-0.225]], shade(u.skin, -70), 0.016 * s);
   ctx.save(); ctx.globalAlpha=0.35; blob(ctx,-0.095,-0.26,0.035,0.022,'#e88a7a');
   blob(ctx,0.095,-0.26,0.035,0.022,'#e88a7a'); ctx.restore();
   const g = u.gear;
   if (g === 'helm' || g === 'tower' || g === 'plume') {
-    poly(ctx, [[-0.17,-0.28],[-0.15,-0.48],[0,-0.55],[0.15,-0.48],[0.17,-0.28],[0.10,-0.24],[-0.10,-0.24]], '#9fb4c4');
-    poly(ctx, [[0,-0.55],[0.15,-0.48],[0.17,-0.28],[0.05,-0.26]], '#c8d8e4');
-    stroke(ctx, [[-0.10,-0.33],[0.10,-0.33]], '#46586e', 0.03 * s);
+    poly(ctx, [[-0.18,-0.24],[-0.16,-0.48],[0,-0.57],[0.16,-0.48],[0.18,-0.24],[0.10,-0.19],[-0.10,-0.19]], '#9fb4c4');
+    poly(ctx, [[0,-0.57],[0.16,-0.48],[0.18,-0.24],[0.05,-0.21]], '#cfe0ec');
+    poly(ctx, [[-0.18,-0.24],[-0.16,-0.48],[-0.06,-0.52],[-0.08,-0.21]], '#7d94a8');
+    stroke(ctx, [[-0.11,-0.34],[0.11,-0.34]], '#33465c', 0.038 * s); // visor slit
+    stroke(ctx, [[0,-0.34],[0,-0.20]], '#5d7488', 0.026 * s); // nose guard
+    stroke(ctx, [[-0.16,-0.44],[0.16,-0.44]], trim, 0.03 * s); // gold brow band
+    ctx.save(); ctx.strokeStyle = 'rgba(245,205,120,0.9)'; ctx.lineWidth = 0.026 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0.10, -0.54); ctx.quadraticCurveTo(0.18, -0.42, 0.18, -0.26); ctx.stroke();
+    ctx.restore();
     if (g === 'plume') poly(ctx, [[0,-0.55],[0.05,-0.72],[0.16,-0.66],[0.08,-0.52]], '#d94a4a');
     if (g === 'tower') { poly(ctx, [[0.24,-0.12],[0.42,-0.06],[0.42,0.40],[0.33,0.48],[0.24,0.40]], '#7d94a8');
       stroke(ctx, [[0.33,-0.02],[0.33,0.42]], trim, 0.03 * s); blob(ctx, 0.33, 0.18, 0.05, 0.07, trim); }
   } else if (g === 'hood' || g === 'fur' || g === 'mask') {
-    poly(ctx, [[-0.20,-0.16],[-0.17,-0.44],[0,-0.56],[0.17,-0.44],[0.20,-0.16],[0.11,-0.20],[0.10,-0.40],[-0.10,-0.40],[-0.11,-0.20]], shade(cloak, -12));
+    // deep pointed hood with a folded rim, like the mockup ranger
+    poly(ctx, [[-0.22,-0.12],[-0.20,-0.42],[-0.06,-0.58],[0.04,-0.62],[0.18,-0.46],[0.22,-0.12],[0.12,-0.18],[0.11,-0.42],[0,-0.48],[-0.11,-0.42],[-0.12,-0.18]], shade(cloak, -14));
+    poly(ctx, [[0.04,-0.62],[0.18,-0.46],[0.22,-0.12],[0.12,-0.18],[0.11,-0.42],[0,-0.48]], shade(cloak, 8));
+    stroke(ctx, [[-0.12,-0.18],[-0.11,-0.42],[0,-0.48],[0.11,-0.42],[0.12,-0.18]], trim, 0.028 * s);
+    ctx.save(); ctx.strokeStyle = 'rgba(245,205,120,0.85)'; ctx.lineWidth = 0.026 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0.05, -0.60); ctx.quadraticCurveTo(0.20, -0.44, 0.22, -0.14); ctx.stroke();
+    ctx.restore();
     if (g === 'mask') poly(ctx, [[-0.13,-0.30],[0.13,-0.30],[0.10,-0.16],[-0.10,-0.16]], '#22262e');
     if (g === 'fur') { blob(ctx, -0.17, -0.44, 0.07, 0.10, '#e6ddc4'); blob(ctx, 0.17, -0.44, 0.07, 0.10, '#e6ddc4'); }
   } else if (g === 'hat' || g === 'horns' || g === 'flame' || g === 'crystal') {
@@ -92,15 +127,35 @@ function drawWarden(ctx, u, s) {
     blob(ctx, 0.26, 0.16, 0.13, 0.16, '#b07a45'); blob(ctx, 0.26, 0.16, 0.05, 0.05, '#5d3d20');
     stroke(ctx, [[0.32,0.04],[0.44,-0.16]], '#8a5a2b', 0.04 * s);
   }
-  // weapon in right hand (silhouette cue per class)
+  // shield on the left arm for the steel classes (mockup knight)
+  if (['knight','paladin','warden'].includes(u.cls)) {
+    poly(ctx, [[-0.40,-0.14],[-0.20,-0.18],[-0.20,0.22],[-0.30,0.36],[-0.40,0.22]], '#7d94a8');
+    poly(ctx, [[-0.37,-0.11],[-0.23,-0.14],[-0.23,0.20],[-0.30,0.31],[-0.37,0.20]], '#a8bfd0');
+    stroke(ctx, [[-0.30,-0.14],[-0.30,0.30]], trim, 0.028 * s);
+    blob(ctx, -0.30, 0.04, 0.045, 0.06, trim);
+    blob(ctx, -0.30, 0.04, 0.022, 0.03, shade(trim, 40));
+  }
+  if (['ranger','hunter'].includes(u.cls)) { // quiver over the shoulder
+    poly(ctx, [[-0.30,-0.24],[-0.20,-0.28],[-0.16,0.02],[-0.26,0.05]], '#6e4a2b');
+    stroke(ctx, [[-0.27,-0.26],[-0.32,-0.40]], '#e6ddc4', 0.02 * s);
+    stroke(ctx, [[-0.22,-0.28],[-0.24,-0.42]], '#e6ddc4', 0.02 * s);
+  }
+  // weapon in right hand (silhouette cue per class), sized to read at a glance
   const w = u.cls;
   if (['ranger','hunter'].includes(w)) {
-    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 0.045 * s;
-    ctx.beginPath(); ctx.arc(0.30, 0.02, 0.30, -1.25, 1.25); ctx.stroke();
-    stroke(ctx, [[0.395,-0.26],[0.395,0.30]], '#e6ddc4', 0.014 * s);
+    ctx.strokeStyle = '#7a4e24'; ctx.lineWidth = 0.055 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0.28, 0.0, 0.36, -1.3, 1.3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(245,205,120,0.8)'; ctx.lineWidth = 0.02 * s;
+    ctx.beginPath(); ctx.arc(0.28, 0.0, 0.375, -0.9, 0.9); ctx.stroke();
+    stroke(ctx, [[0.378,-0.345],[0.378,0.345]], '#f2ead2', 0.016 * s);
+    stroke(ctx, [[0.10,0.0],[0.42,0.0]], '#d7c9a8', 0.02 * s); // nocked arrow
+    poly(ctx, [[0.42,0.0],[0.36,-0.035],[0.36,0.035]], '#d7e2ea');
   } else if (['mage','druid','warlock','pyro','frost'].includes(w)) {
-    stroke(ctx, [[0.30,0.44],[0.34,-0.34]], '#6e4a2b', 0.045 * s);
-    blob(ctx, 0.34, -0.40, 0.075, 0.09, trim); blob(ctx, 0.34, -0.40, 0.04, 0.05, '#ffffff');
+    stroke(ctx, [[0.31,0.46],[0.36,-0.38]], '#6e4a2b', 0.055 * s);
+    stroke(ctx, [[0.36,-0.38],[0.30,-0.50]], '#6e4a2b', 0.04 * s);
+    stroke(ctx, [[0.36,-0.38],[0.43,-0.48]], '#6e4a2b', 0.04 * s);
+    ctx.save(); ctx.globalAlpha = 0.35; blob(ctx, 0.36, -0.46, 0.13, 0.15, trim); ctx.restore();
+    blob(ctx, 0.36, -0.46, 0.085, 0.105, trim); blob(ctx, 0.36, -0.46, 0.045, 0.06, '#ffffff');
   } else if (w === 'cleric' || w === 'paladin') {
     stroke(ctx, [[0.30,0.30],[0.34,-0.16]], '#8a5a2b', 0.045 * s);
     blob(ctx, 0.34, -0.22, 0.085, 0.085, '#c9a227'); blob(ctx, 0.34, -0.22, 0.045, 0.045, '#f2ead2');
@@ -111,10 +166,13 @@ function drawWarden(ctx, u, s) {
     stroke(ctx, [[-0.30,0.02],[-0.30,-0.06]], '#e6ddc4', 0.03 * s);
     stroke(ctx, [[0.30,0.02],[0.30,-0.06]], '#e6ddc4', 0.03 * s);
   } else if (w === 'bard') { /* lute drawn above */ }
-  else { // blade / axe
-    stroke(ctx, [[0.28,0.16],[0.44,-0.28]], '#d7e2ea', 0.055 * s);
-    stroke(ctx, [[0.24,0.10],[0.34,0.20]], trim, 0.035 * s);
-    if (w === 'warden') poly(ctx, [[0.40,-0.34],[0.52,-0.24],[0.46,-0.08],[0.38,-0.16]], '#9fb4c4');
+  else { // blade / axe, long and bright-edged
+    poly(ctx, [[0.30,0.14],[0.50,-0.34],[0.54,-0.30],[0.37,0.18]], '#d7e2ea');
+    poly(ctx, [[0.37,0.18],[0.54,-0.30],[0.50,-0.34],[0.34,0.10]], '#f2f7fa');
+    stroke(ctx, [[0.24,0.08],[0.38,0.22]], trim, 0.04 * s); // crossguard
+    stroke(ctx, [[0.30,0.16],[0.24,0.26]], '#5d3d20', 0.045 * s); // grip
+    blob(ctx, 0.23, 0.28, 0.035, 0.035, trim); // pommel
+    if (w === 'warden') poly(ctx, [[0.44,-0.40],[0.58,-0.28],[0.50,-0.08],[0.40,-0.18]], '#9fb4c4');
   }
   if (u.promoted) { // gold laurel for promoted wardens
     stroke(ctx, [[-0.20,-0.52],[-0.26,-0.36]], '#d9b64a', 0.035 * s);
@@ -226,17 +284,26 @@ function drawFoe(ctx, u, s) {
       ctx.restore(); }
   }
   brushDabs(ctx, 0, 0.1, 0.3, '#000000', u.uid * 13 + 5);
+  brushDabs(ctx, 0.12, -0.05, 0.22, '#f5cd78', u.uid * 17 + 2);
+  // dusk rim light down the lit flank, matching the wardens
+  ctx.save(); ctx.strokeStyle = 'rgba(245,205,120,0.65)'; ctx.lineWidth = 0.03 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0.02, 0.02, 0.40, -0.95, 0.75); ctx.stroke(); ctx.restore();
 }
 
-// Draw a unit centred at (cx, cy); size = cell size in px. t = seconds for idle bob.
-export function drawUnitSprite(ctx, u, cx, cy, size, t, reducedMotion) {
-  const bob = reducedMotion ? 0 : Math.sin(t * 2.4 + u.uid * 1.7) * size * 0.018;
+// Draw a unit centred at (cx, cy); size = cell size in px. t = seconds for idle
+// bob. boost enlarges the figure inside its cell (battle board passes >1 so
+// wardens fill the tile like the mockup, heroic rather than chibi).
+export function drawUnitSprite(ctx, u, cx, cy, size, t, reducedMotion, boost) {
+  const k = boost || 1;
+  const bob = reducedMotion ? 0 : Math.sin(t * 2.4 + u.uid * 1.7) * size * 0.014;
   ctx.save();
-  ctx.translate(cx, cy + bob);
-  ctx.scale(size, size);
-  // soft painted shadow
-  ctx.fillStyle = 'rgba(20,30,18,0.35)';
-  ctx.beginPath(); ctx.ellipse(0, 0.47, 0.30, 0.09, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(cx, cy + bob + size * 0.05 * (k - 1));
+  ctx.scale(size * k, size * k);
+  // soft painted shadow, wider under a bigger figure
+  ctx.fillStyle = 'rgba(20,30,18,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 0.47, 0.32, 0.09, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(20,30,18,0.16)';
+  ctx.beginPath(); ctx.ellipse(0, 0.47, 0.42, 0.12, 0, 0, Math.PI * 2); ctx.fill();
   if (u.side === 'hero') drawWarden(ctx, u, 1); else drawFoe(ctx, u, 1);
   ctx.restore();
 }

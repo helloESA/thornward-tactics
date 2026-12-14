@@ -47,25 +47,55 @@ export function roundRect(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
+// Gold leaf corner flourish, like the carved frame corners in the mockup.
+// (sx, sy) point inward from the corner.
+export function cornerFlourish(ctx, x, y, sx, sy, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx * s, sy * s);
+  ctx.strokeStyle = '#c9a227'; ctx.lineCap = 'round';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(2, 26); ctx.quadraticCurveTo(2, 4, 26, 2); ctx.stroke();
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(8, 26); ctx.quadraticCurveTo(8, 10, 26, 8); ctx.stroke();
+  for (let i = 0; i < 3; i++) { // leaves along the curl
+    const lx = 6 + i * 8, ly = 22 - i * 8;
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(-0.7 + i * 0.35);
+    ctx.fillStyle = i % 2 ? '#d9b64a' : '#b8912e';
+    ctx.beginPath(); ctx.ellipse(0, 0, 7, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  ctx.fillStyle = '#f0c75e';
+  ctx.save(); ctx.translate(5, 5); ctx.rotate(Math.PI / 4); ctx.fillRect(-3, -3, 6, 6); ctx.restore();
+  ctx.restore();
+}
 // Parchment panel with stitched gold border (skeuomorphic storybook kit).
 export function parchmentPanel(ctx, x, y, w, h) {
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
-  const g = ctx.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, '#f6ecd2'); g.addColorStop(0.5, '#efe0ba'); g.addColorStop(1, '#e6d3a4');
+  const g = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+  g.addColorStop(0, '#f8efD6'); g.addColorStop(0.45, '#f0e1bc'); g.addColorStop(1, '#e2cd9c');
   roundRect(ctx, x, y, w, h, 14); ctx.fillStyle = g; ctx.fill();
   ctx.restore();
   const r = rng(x * 31 + y * 7);
   ctx.save(); roundRect(ctx, x, y, w, h, 14); ctx.clip();
-  for (let i = 0; i < w * h / 2600; i++) {
-    ctx.fillStyle = `rgba(160,120,60,${0.04 + r() * 0.06})`;
+  for (let i = 0; i < w * h / 1500; i++) { // paper fibre blotches
+    ctx.fillStyle = `rgba(160,120,60,${0.05 + r() * 0.07})`;
     ctx.beginPath(); ctx.ellipse(x + r() * w, y + r() * h, 8 + r() * 30, 5 + r() * 14, r() * 3, 0, Math.PI * 2);
     ctx.fill();
-  } ctx.restore();
+  }
+  for (let i = 0; i < w * h / 900; i++) { // fine grain
+    ctx.fillStyle = `rgba(120,90,45,${0.05 + r() * 0.08})`;
+    ctx.fillRect(x + r() * w, y + r() * h, 1.5, 1.5);
+  }
+  const vg = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.3,
+    x + w / 2, y + h / 2, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(120,85,35,0)'); vg.addColorStop(1, 'rgba(120,85,35,0.16)');
+  ctx.fillStyle = vg; ctx.fillRect(x, y, w, h);
+  ctx.restore();
   roundRect(ctx, x, y, w, h, 14); ctx.strokeStyle = '#8a6420'; ctx.lineWidth = 2.5; ctx.stroke();
-  roundRect(ctx, x + 6, y + 6, w - 12, h - 12, 10);
-  ctx.strokeStyle = 'rgba(160,110,40,0.65)'; ctx.lineWidth = 1.6;
-  ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+  roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 12);
+  ctx.strokeStyle = 'rgba(201,162,39,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+  roundRect(ctx, x + 7, y + 7, w - 14, h - 14, 10);
+  ctx.strokeStyle = 'rgba(150,100,35,0.85)'; ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
 }
 export function navyPanel(ctx, x, y, w, h) {
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
@@ -73,12 +103,21 @@ export function navyPanel(ctx, x, y, w, h) {
   g.addColorStop(0, '#1d2c4e'); g.addColorStop(1, '#111c33');
   roundRect(ctx, x, y, w, h, 16); ctx.fillStyle = g; ctx.fill(); ctx.restore();
   roundRect(ctx, x, y, w, h, 16); ctx.strokeStyle = '#a87c2a'; ctx.lineWidth = 2.5; ctx.stroke();
-  roundRect(ctx, x + 6, y + 6, w - 12, h - 12, 12);
-  ctx.strokeStyle = 'rgba(216,164,65,0.5)'; ctx.lineWidth = 1.4;
-  ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
-  for (const [cx, cy] of [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]]) {
-    ctx.fillStyle = '#d9a441'; ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-4, -4, 8, 8); ctx.restore();
+  roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 14);
+  ctx.strokeStyle = 'rgba(240,199,94,0.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  roundRect(ctx, x + 7, y + 7, w - 14, h - 14, 12);
+  ctx.strokeStyle = 'rgba(216,164,65,0.75)'; ctx.lineWidth = 1.8;
+  ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+  if (w >= 180 && h >= 110) { // carved leaf corners on roomy frames
+    cornerFlourish(ctx, x + 4, y + 4, 1, 1, 1);
+    cornerFlourish(ctx, x + w - 4, y + 4, -1, 1, 1);
+    cornerFlourish(ctx, x + 4, y + h - 4, 1, -1, 1);
+    cornerFlourish(ctx, x + w - 4, y + h - 4, -1, -1, 1);
+  } else {
+    for (const [cx, cy] of [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]]) {
+      ctx.fillStyle = '#d9a441'; ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-4, -4, 8, 8); ctx.restore();
+    }
   }
 }
 // Flat text, fit-to-box: shrinks until it fits, never overflows its box.
@@ -112,14 +151,24 @@ export function button(ctx, ui, id, x, y, w, h, label, opts) {
   ctx.save();
   if (!disabled) { ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; }
   const g = ctx.createLinearGradient(x, y, x, y + h);
-  if (opts.green) { g.addColorStop(0, hover ? '#22a355' : '#1b8a47'); g.addColorStop(1, '#145c30'); }
-  else if (opts.purple) { g.addColorStop(0, hover ? '#8a5cc0' : '#7448a8'); g.addColorStop(1, '#4e2f78'); }
-  else if (opts.dark) { g.addColorStop(0, hover ? '#2c3f66' : '#223354'); g.addColorStop(1, '#16233f'); }
-  else { g.addColorStop(0, hover ? '#f2cd7e' : '#e8bc5e'); g.addColorStop(1, '#c08a2e'); }
+  if (opts.green) { g.addColorStop(0, hover ? '#35b96a' : '#27a356'); g.addColorStop(0.55, '#1b8a47'); g.addColorStop(1, '#12522b'); }
+  else if (opts.purple) { g.addColorStop(0, hover ? '#9a6ed0' : '#8458ba'); g.addColorStop(0.55, '#7448a8'); g.addColorStop(1, '#462a6e'); }
+  else if (opts.dark) { g.addColorStop(0, hover ? '#364b78' : '#2a3d63'); g.addColorStop(0.55, '#223354'); g.addColorStop(1, '#131f38'); }
+  else { g.addColorStop(0, hover ? '#f7dc9a' : '#f0cd78'); g.addColorStop(0.55, '#e0af4c'); g.addColorStop(1, '#b07e26'); }
   roundRect(ctx, x, y, w, h, h / 2); ctx.fillStyle = disabled ? '#8a8474' : g; ctx.fill();
+  ctx.restore();
+  // bevel: bright top lip, shaded bottom lip, stitched inner line
+  ctx.save(); roundRect(ctx, x, y, w, h, h / 2); ctx.clip();
+  ctx.fillStyle = 'rgba(255,250,230,0.35)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.16, w * 0.46, h * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(40,25,5,0.18)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 1.02, w * 0.46, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.strokeStyle = disabled ? '#6e685a' : '#7a5410'; ctx.lineWidth = 2; ctx.stroke();
+  roundRect(ctx, x + 4, y + 4, w - 8, h - 8, (h - 8) / 2);
+  ctx.strokeStyle = 'rgba(255,244,210,0.45)'; ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
   const tc = opts.green || opts.purple || opts.dark ? '#f7efdb' : '#3a2a10';
   fitText(ctx, label, x + w / 2, y + h / 2 + 1, w - 24,
     `600 ${opts.fontSize || 19}px Fredoka, sans-serif`, disabled ? '#e8e2d2' : tc, 'center');
@@ -127,16 +176,23 @@ export function button(ctx, ui, id, x, y, w, h, label, opts) {
 }
 
 // ---- terrain tiles, painted per type with seeded brushwork ----
+// Soft watercolour washes (render-only palette; terrain data untouched): muted
+// moss-sage tones close in value so the board reads as one painted meadow,
+// not a high-contrast checkerboard.
+const SOFT_TINT = { plain: '#8ba468', forest: '#5f814e', moss: '#729c74', ruin: '#a99d84',
+  river: '#7196ab', bridge: '#b2a68e', hill: '#aea26f', bog: '#7f8754', ember: '#9c6c4c',
+  ice: '#c5dade', sand: '#d4bc8e', altar: '#cbb98e' };
 function paintTile(ctx, B, x, y, t) {
   const px = BOARD.x + x * BOARD.cell, py = BOARD.y + y * BOARD.cell, c = BOARD.cell;
   const terr = terrainAt(B, x, y), r = rng(B.mission.seed + x * 131 + y * 17);
+  const tint = SOFT_TINT[B.grid[y][x]] || terr.tint;
   const g = ctx.createLinearGradient(px, py, px + c, py + c);
-  g.addColorStop(0, terr.tint); g.addColorStop(1, shadeHex(terr.tint, -24));
+  g.addColorStop(0, shadeHex(tint, 7)); g.addColorStop(1, shadeHex(tint, -9));
   ctx.fillStyle = g; ctx.fillRect(px, py, c, c);
-  for (let i = 0; i < 7; i++) { // watercolour dabs
-    ctx.save(); ctx.globalAlpha = 0.13 + r() * 0.14;
-    ctx.fillStyle = r() > 0.5 ? '#ffffff' : '#1c2b16';
-    ctx.beginPath(); ctx.ellipse(px + r() * c, py + r() * c, 8 + r() * 18, 5 + r() * 10, r() * 3, 0, Math.PI * 2);
+  for (let i = 0; i < 9; i++) { // watercolour dabs, low alpha so tiles melt together
+    ctx.save(); ctx.globalAlpha = 0.06 + r() * 0.08;
+    ctx.fillStyle = r() > 0.45 ? '#f4ecd2' : '#2c4423';
+    ctx.beginPath(); ctx.ellipse(px + r() * c, py + r() * c, 10 + r() * 22, 6 + r() * 12, r() * 3, 0, Math.PI * 2);
     ctx.fill(); ctx.restore();
   }
   const cx = px + c / 2, cy = py + c / 2;
@@ -210,14 +266,22 @@ function paintTile(ctx, B, x, y, t) {
   }
   ctx.restore();
   const prop = terrainProp(kind, (x * 31 + y * 57 + B.mission.seed) >>> 0);
-  if (prop) { // painted library prop, grounded with a soft contact shadow
-    ctx.save(); ctx.fillStyle = 'rgba(16,28,16,0.30)';
-    ctx.beginPath(); ctx.ellipse(cx, py + c - 7, c * 0.30, c * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+  if (prop) { // painted library prop, grounded so it sits IN the wash, not on it
+    ctx.save(); ctx.fillStyle = 'rgba(24,38,20,0.20)';
+    ctx.beginPath(); ctx.ellipse(cx + 2, py + c - 6, c * 0.32, c * 0.10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(24,38,20,0.14)';
+    ctx.beginPath(); ctx.ellipse(cx + 2, py + c - 6, c * 0.42, c * 0.14, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     const big = kind === 'forest' || kind === 'altar';
-    drawAsset(ctx, prop, cx, py + c - (big ? c * 0.50 : c * 0.40), big ? c * 0.94 : c * 0.76, 0.95);
+    ctx.save(); ctx.filter = 'saturate(0.88) brightness(0.97)';
+    drawAsset(ctx, prop, cx, py + c - (big ? c * 0.50 : c * 0.40), big ? c * 0.92 : c * 0.74, 0.94);
+    ctx.restore();
+    // dusk glaze over the prop's feet so it melts into the tile
+    const glaze = ctx.createLinearGradient(px, py + c * 0.55, px, py + c);
+    glaze.addColorStop(0, 'rgba(90,110,60,0)'); glaze.addColorStop(1, 'rgba(70,92,48,0.20)');
+    ctx.fillStyle = glaze; ctx.fillRect(px, py + c * 0.55, c, c * 0.45);
   }
-  ctx.strokeStyle = 'rgba(24,36,22,0.28)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(30,44,26,0.13)'; ctx.lineWidth = 1;
   ctx.strokeRect(px + 0.5, py + 0.5, c - 1, c - 1);
 }
 export function shadeHex(hex, amt) {
@@ -228,11 +292,39 @@ export function shadeHex(hex, amt) {
   return `rgb(${r},${g},${b})`;
 }
 
+// One painted sheet over all tiles: broad washes crossing cell borders, paper
+// grain, warm dusk light from the top-right and a soft vignette — the mockup's
+// unified watercolour meadow instead of separate squares.
+function paintBoardWash(ctx, B) {
+  const r = rng(B.mission.seed * 7 + 4242);
+  for (let i = 0; i < 46; i++) {
+    ctx.save(); ctx.globalAlpha = 0.05 + r() * 0.06;
+    ctx.fillStyle = ['#f2e4b8', '#3d5c30', '#6e8a4a', '#8a6e3a'][i % 4];
+    ctx.beginPath();
+    ctx.ellipse(BOARD.x + r() * BOARD.w, BOARD.y + r() * BOARD.h,
+      70 + r() * 170, 34 + r() * 80, r() * 3, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
+  }
+  for (let i = 0; i < 1500; i++) { // paper grain over the paint
+    ctx.fillStyle = `rgba(246,238,214,${0.03 + r() * 0.05})`;
+    ctx.fillRect(BOARD.x + r() * BOARD.w, BOARD.y + r() * BOARD.h, 1.6, 1.6);
+  }
+  const dusk = ctx.createRadialGradient(BOARD.x + BOARD.w * 0.82, BOARD.y - 40, 60,
+    BOARD.x + BOARD.w * 0.82, BOARD.y - 40, BOARD.w * 0.95);
+  dusk.addColorStop(0, 'rgba(245,190,100,0.20)'); dusk.addColorStop(1, 'rgba(245,190,100,0)');
+  ctx.fillStyle = dusk; ctx.fillRect(BOARD.x, BOARD.y, BOARD.w, BOARD.h);
+  const vg = ctx.createRadialGradient(BOARD.x + BOARD.w / 2, BOARD.y + BOARD.h / 2, BOARD.h * 0.42,
+    BOARD.x + BOARD.w / 2, BOARD.y + BOARD.h / 2, BOARD.w * 0.72);
+  vg.addColorStop(0, 'rgba(18,28,20,0)'); vg.addColorStop(1, 'rgba(18,28,20,0.30)');
+  ctx.fillStyle = vg; ctx.fillRect(BOARD.x, BOARD.y, BOARD.w, BOARD.h);
+}
+
 // Full battle board: terrain, overlays, hedges, units, bars, intent icons.
 export function drawBattleBoard(ctx, B, ui, t) {
   navyPanel(ctx, BOARD.x - 14, BOARD.y - 14, BOARD.w + 28, BOARD.h + 28);
   ctx.save(); roundRect(ctx, BOARD.x, BOARD.y, BOARD.w, BOARD.h, 8); ctx.clip();
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) paintTile(ctx, B, x, y, t);
+  paintBoardWash(ctx, B);
   const tileFill = (x, y, color) => { ctx.fillStyle = color;
     ctx.fillRect(BOARD.x + x * BOARD.cell + 2, BOARD.y + y * BOARD.cell + 2, BOARD.cell - 4, BOARD.cell - 4); };
   if (ui.danger && ui.dangerSet) for (const k of ui.dangerSet) {
@@ -266,6 +358,7 @@ export function drawBattleBoard(ctx, B, ui, t) {
   // units sorted by row for gentle overlap
   const anim = ui.animPos || {};
   const units = B.units.filter(u => u.alive).sort((a, b) => a.y - b.y);
+  const namePlates = [];
   for (const u of units) {
     const pos = anim[u.uid] || cellCenter(u.x, u.y);
     const isActive = ui.activeUid === u.uid;
@@ -279,8 +372,11 @@ export function drawBattleBoard(ctx, B, ui, t) {
     if (flash) { ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.ellipse(pos.cx, pos.cy, BOARD.cell * 0.36, BOARD.cell * 0.44, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.restore(); }
-    drawUnitSprite(ctx, u, pos.cx, pos.cy + 2, BOARD.cell * 0.98, t, ui.reducedMotion);
+    drawUnitSprite(ctx, u, pos.cx, pos.cy + 3, BOARD.cell * 0.98, t, ui.reducedMotion,
+      u.side === 'hero' ? 1.30 : 1.16);
     drawUnitBars(ctx, u, pos);
+    if (isActive || u.boss || (ui.forecast && ui.forecast.def === u) || ui.inspect === u)
+      namePlates.push({ u, pos });
     if (u.side === 'foe' && u.intent) { // intent icon badge
       ctx.fillStyle = u.boss ? '#8e2b2b' : 'rgba(24,32,52,0.88)';
       ctx.beginPath(); ctx.arc(pos.cx + BOARD.cell * 0.36, pos.cy - BOARD.cell * 0.40, 11, 0, Math.PI * 2); ctx.fill();
@@ -293,6 +389,55 @@ export function drawBattleBoard(ctx, B, ui, t) {
       ctx.beginPath(); ctx.ellipse(pos.cx, pos.cy + 2, BOARD.cell * 0.40, BOARD.cell * 0.47, 0, 0, Math.PI * 2);
       ctx.stroke(); }
   }
+  // parchment name plates under the active / boss / forecast units (mockup)
+  for (const { u, pos } of namePlates) {
+    const label = u.name.toUpperCase();
+    ctx.save(); ctx.font = '700 11px Fredoka, sans-serif';
+    const w = Math.min(BOARD.cell * 1.5, ctx.measureText(label).width + 18);
+    const x = Math.max(BOARD.x + 2, Math.min(pos.cx - w / 2, BOARD.x + BOARD.w - w - 2));
+    const y = Math.min(pos.cy + BOARD.cell * 0.40, BOARD.y + BOARD.h - 20);
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+    const g = ctx.createLinearGradient(x, y, x, y + 17);
+    g.addColorStop(0, '#f8efD6'); g.addColorStop(1, '#e6d3a4');
+    roundRect(ctx, x, y, w, 17, 8); ctx.fillStyle = g; ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    roundRect(ctx, x, y, w, 17, 8);
+    ctx.strokeStyle = u.side === 'hero' ? '#8a6420' : '#8e3a2b'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+    fitText(ctx, label, x + w / 2, y + 9, w - 10, '700 11px Fredoka, sans-serif',
+      u.side === 'hero' ? '#3a2c14' : '#6e2418', 'center');
+  }
+  // idle hint: pulsing gold ring on the suggested tile (static when the
+  // player prefers reduced motion), dashed thread to the suggested target
+  if (ui.idleHint) {
+    const h = ui.idleHint, c1 = cellCenter(h.x, h.y);
+    const pulse = ui.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.6);
+    if (h.tx !== null && (h.tx !== h.x || h.ty !== h.y)) {
+      const c2 = cellCenter(h.tx, h.ty);
+      ctx.save(); ctx.strokeStyle = `rgba(240,199,94,${0.45 + pulse * 0.35})`;
+      ctx.lineWidth = 2.4; ctx.setLineDash([7, 6]); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(c1.cx, c1.cy); ctx.lineTo(c2.cx, c2.cy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(c2.cx, c2.cy, BOARD.cell * 0.46, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,150,110,${0.55 + pulse * 0.4})`; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.fillStyle = `rgba(240,199,94,${0.14 + pulse * 0.12})`;
+    ctx.fillRect(BOARD.x + h.x * BOARD.cell + 2, BOARD.y + h.y * BOARD.cell + 2,
+      BOARD.cell - 4, BOARD.cell - 4);
+    ctx.strokeStyle = `rgba(240,199,94,${0.65 + pulse * 0.35})`;
+    ctx.lineWidth = 3.4; ctx.shadowColor = 'rgba(240,199,94,0.9)';
+    ctx.shadowBlur = ui.reducedMotion ? 0 : 6 + pulse * 10;
+    ctx.beginPath();
+    ctx.ellipse(c1.cx, c1.cy + BOARD.cell * 0.34,
+      BOARD.cell * (0.36 + pulse * 0.07), BOARD.cell * (0.14 + pulse * 0.03), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#f7e2a0'; ctx.font = '700 20px Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✦', c1.cx, c1.cy - BOARD.cell * 0.30);
+    ctx.restore();
+  }
   // cursor
   if (ui.cursor) { const { cx, cy } = cellCenter(ui.cursor.x, ui.cursor.y);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
@@ -304,13 +449,20 @@ export function drawBattleBoard(ctx, B, ui, t) {
   ctx.restore();
 }
 function drawUnitBars(ctx, u, pos) {
-  const w = BOARD.cell * 0.78, x = pos.cx - w / 2, y = pos.cy - BOARD.cell * 0.52;
-  ctx.fillStyle = 'rgba(16,24,18,0.78)'; roundRect(ctx, x - 2, y - 2, w + 4, 15, 6); ctx.fill();
-  ctx.fillStyle = u.side === 'hero' ? '#3fae5a' : '#d94a4a';
-  roundRect(ctx, x, y, w * Math.max(0, u.hp / u.maxHp), 6, 3); ctx.fill();
+  const w = BOARD.cell * 0.84, x = pos.cx - w / 2, y = pos.cy - BOARD.cell * 0.56;
+  ctx.fillStyle = 'rgba(16,24,18,0.80)'; roundRect(ctx, x - 2, y - 2, w + 4, 16, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,220,170,0.55)'; ctx.lineWidth = 1;
+  roundRect(ctx, x - 2, y - 2, w + 4, 16, 7); ctx.stroke();
+  const frac = Math.max(0, u.hp / u.maxHp);
+  const g = ctx.createLinearGradient(x, y, x, y + 7);
+  if (u.side === 'hero') { g.addColorStop(0, '#63d17e'); g.addColorStop(1, '#2e8a45'); }
+  else { g.addColorStop(0, '#f07070'); g.addColorStop(1, '#b83333'); }
+  ctx.fillStyle = g; roundRect(ctx, x, y, Math.max(4, w * frac), 7, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  roundRect(ctx, x + 1, y + 1, Math.max(2, w * frac - 2), 2.5, 1); ctx.fill();
   ctx.fillStyle = '#f7efdb'; ctx.font = '800 10px Nunito, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(u.hp + '/' + u.maxHp, pos.cx, y + 3.5);
+  ctx.fillText('HP ' + u.hp + ' / ' + u.maxHp, pos.cx, y + 4);
   const tags = [];
   if (u.poison) tags.push('☠' + u.poison);
   if (u.burn) tags.push('♨' + u.burn);
