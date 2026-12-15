@@ -5,7 +5,7 @@ import { ITEMS, itemById } from './data-items.js';
 import { MISSIONS, missionById, TERRAINS } from './data-missions.js';
 import * as E from './engine.js';
 import { planActivation, setIntents, freeTileNear } from './ai.js';
-import { W, H, BOARD, COLORS, paperTexture, fitText, roundRect, drawBattleBoard, cellCenter } from './render-board.js';
+import { W, H, BOARD, COLORS, paperTexture, fitText, roundRect, drawBattleBoard, cellCenter, isoTileAt } from './render-board.js';
 import { drawTopBar, drawBottomBar, drawTitle, drawCampaign, drawIntro, drawDeploy,
   drawBattlePanel, drawResult } from './ui-panels.js';
 import { initAudio, setMuted, sfx } from './audio.js';
@@ -305,10 +305,7 @@ function canvasPos(ev) {
   const r = canvas.getBoundingClientRect();
   return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
 }
-function tileAt(p) {
-  const x = Math.floor((p.x - BOARD.x) / BOARD.cell), y = Math.floor((p.y - BOARD.y) / BOARD.cell);
-  return E.inGrid(x, y) ? { x, y } : null;
-}
+function tileAt(p) { return isoTileAt(p); } // isometric diorama hit-test
 canvas.addEventListener('pointermove', ev => {
   const p = canvasPos(ev);
   const hit = [...G.ui.hits].reverse().find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h);
