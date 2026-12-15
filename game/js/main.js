@@ -5,7 +5,8 @@ import { ITEMS, itemById } from './data-items.js';
 import { MISSIONS, missionById, TERRAINS } from './data-missions.js';
 import * as E from './engine.js';
 import { planActivation, setIntents, freeTileNear } from './ai.js';
-import { W, H, BOARD, COLORS, paperTexture, fitText, roundRect, drawBattleBoard, cellCenter, isoTileAt } from './render-board.js';
+import { W, H, BOARD, COLORS, paperTexture, fitText, roundRect, drawBattleBoard,
+  drawBattleBoardTop, viewCenter, tileAtView } from './render-board.js';
 import { drawTopBar, drawBottomBar, drawTitle, drawCampaign, drawIntro, drawDeploy,
   drawBattlePanel, drawResult } from './ui-panels.js';
 import { initAudio, setMuted, sfx } from './audio.js';
@@ -25,7 +26,8 @@ const G = { screen: 'title', save: loadSave(), B: null, mission: null,
   ui: { hits: [], hoverId: null, cursor: null, danger: false, dangerSet: null,
     moveTiles: null, targetTiles: null, plantTiles: null, forecast: null,
     active: null, inspect: null, mode: 'move', busy: false, hint: '',
-    idleHint: null, lastInputAt: performance.now(),
+    idleHint: null, lastInputAt: performance.now(), hoverPath: null,
+    view: (() => { try { return localStorage.getItem('thornward-view') === 'top' ? 'top' : 'diorama'; } catch (e) { return 'diorama'; } })(),
     animPos: {}, flash: {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches } };
 let floaters = [], particles = [], shake = 0, resultApplied = false;
 const sleep = ms => new Promise(r => setTimeout(r, G.ui.reducedMotion ? Math.min(ms, 60) : ms));
@@ -127,8 +129,9 @@ function updateIdleHint(now) {
 function setMode(mode) {
   const ui = G.ui, B = G.B, a = ui.active;
   ui.mode = mode; ui.moveTiles = null; ui.targetTiles = null; ui.plantTiles = null; ui.forecast = null;
+  ui.hoverPath = null; ui.reach = null;
   if (!a || a.side !== 'hero' || ui.busy) return;
-  if (mode === 'move' && !a.moved && !a.acted) ui.moveTiles = E.reachable(B, a).tiles;
+  if (mode === 'move' && !a.moved && !a.acted) { ui.reach = E.reachable(B, a); ui.moveTiles = ui.reach.tiles; }
   if (mode === 'attack') ui.targetTiles = E.attackTargets(B, a).map(u => ({ x: u.x, y: u.y }));
   if (mode === 'plant') ui.plantTiles = [[1,0],[-1,0],[0,1],[0,-1]]
     .map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy }))
@@ -152,7 +155,8 @@ function setMode(mode) {
 }
 async function animatePath(unit, path) {
   for (const step of path) {
-    const from = cellCenter(unit.x, unit.y), to = cellCenter(step.x, step.y);
+    unit.face = { dx: Math.sign(step.x - unit.x), dy: Math.sign(step.y - unit.y) };
+    const from = viewCenter(unit.x, unit.y, G.ui.view), to = viewCenter(step.x, step.y, G.ui.view);
     const t0 = performance.now(), dur = G.ui.reducedMotion ? 30 : 150;
     sfx.step();
     await new Promise(res => { const tick = now => {
@@ -168,7 +172,7 @@ async function animatePath(unit, path) {
 function drainEvents() {
   const B = G.B; if (!B) return;
   for (const ev of B.events.splice(0)) {
-    const { cx, cy } = cellCenter(ev.x, ev.y);
+    const { cx, cy } = viewCenter(ev.x, ev.y, G.ui.view);
     if (ev.type === 'damage') { floaters.push({ x: cx, y: cy - 30, text: '-' + ev.amount + (ev.label ? ' ' + ev.label : ''),
         color: ev.label === 'CRIT' ? '#ffd24a' : '#ff8a7a', t0: performance.now() });
       if (ev.unit) {} sfx.hit(); shake = Math.max(shake, ev.label === 'CRIT' ? 7 : 3); }
@@ -232,7 +236,7 @@ async function advanceActivation() {
   if (unit.stun > 0) {
     unit.stun = 0;
     E.logLine(B, unit.name + ' is rooted and loses the activation.');
-    floaters.push({ ...cellCenter(unit.x, unit.y), y: cellCenter(unit.x, unit.y).cy - 34,
+    floaters.push({ ...viewCenter(unit.x, unit.y, G.ui.view), y: viewCenter(unit.x, unit.y, G.ui.view).cy - 34,
       text: 'ROOTED', color: '#a8dcff', t0: performance.now() });
     await sleep(600);
     return finishActivation(unit);
@@ -300,12 +304,19 @@ function skillNeedsTarget(s) {
   return ['aoe','heal','poison','stun','drain','knock'].includes(s.type);
 }
 
+function toggleView() {
+  G.ui.view = G.ui.view === 'top' ? 'diorama' : 'top';
+  G.ui.animPos = {}; // projection changed; drop in-flight pixel positions
+  try { localStorage.setItem('thornward-view', G.ui.view); } catch (e) {}
+  G.ui.hint = G.ui.view === 'top' ? 'Top-down view · V or the View button returns to the diorama'
+    : 'Diorama view · V or the View button switches to top-down';
+}
 // ---------- input ----------
 function canvasPos(ev) {
   const r = canvas.getBoundingClientRect();
   return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
 }
-function tileAt(p) { return isoTileAt(p); } // isometric diorama hit-test
+function tileAt(p) { return tileAtView(p, G.ui.view); } // hit-test follows the active view
 canvas.addEventListener('pointermove', ev => {
   const p = canvasPos(ev);
   const hit = [...G.ui.hits].reverse().find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h);
@@ -321,9 +332,14 @@ function updateHoverForecast(t) {
   const u = E.unitAt(B, t.x, t.y);
   if (u && (!a || u !== a)) ui.inspect = u;
   if (a && a.side === 'hero' && ui.mode === 'attack' && u && u.side === 'foe' &&
-      E.dist(a, u) >= a.range[0] && E.dist(a, u) <= a.range[1])
+      E.dist(a, u) >= a.range[0] && E.dist(a, u) <= a.range[1]) {
     ui.forecast = { atk: a, def: u, f: E.forecast(B, a, u) };
-  else if (ui.mode === 'attack') ui.forecast = null;
+    a.face = { dx: Math.sign(u.x - a.x), dy: Math.sign(u.y - a.y) };
+  } else if (ui.mode === 'attack') ui.forecast = null;
+  // movement path arrow follows the hovered destination tile
+  ui.hoverPath = (a && a.side === 'hero' && ui.mode === 'move' && ui.reach &&
+    ui.moveTiles && ui.moveTiles.has(E.key(t.x, t.y)) && !(t.x === a.x && t.y === a.y))
+    ? E.pathTo(ui.reach, a, t.x, t.y) : null;
 }
 canvas.addEventListener('pointerdown', ev => {
   noteInput();
@@ -394,6 +410,7 @@ function handleHit(hit) {
   }
   if (id === 'start-battle') { if (G.deployed.size) beginBattle(); return; }
   if (id === 'danger') { ui.danger = !ui.danger; refreshDanger(); return; }
+  if (id === 'view-toggle') { toggleView(); return; }
   if (id === 'retreat') { G.B = null; G.screen = 'campaign'; return; }
   if (id === 'result-continue') { G.B = null; G.screen = 'campaign'; return; }
   // battle action menu
@@ -423,6 +440,20 @@ document.addEventListener('keydown', ev => {
   const ui = G.ui;
   if (G.screen !== 'battle' || !G.B) {
     if (ev.key === 'Enter' && G.screen === 'title') G.screen = 'campaign';
+    else if (G.screen === 'campaign') {
+      // keyboard walk along the campaign road: arrows/Tab pick a stand, Enter opens it
+      const open = MISSIONS.filter(m => m.id <= G.save.unlocked);
+      let i = open.findIndex(m => m.id === ui.campaignFocus);
+      if (i < 0) i = open.length - 1;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown' || ev.key === 'Tab') {
+        ev.preventDefault(); ui.campaignFocus = open[(i + 1) % open.length].id;
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+        ev.preventDefault(); ui.campaignFocus = open[(i + open.length - 1) % open.length].id;
+      } else if (ev.key === 'Enter' || ev.key === 'z' || ev.key === 'Z') {
+        ev.preventDefault();
+        handleHit({ id: 'mission-' + open[i].id, data: open[i].id });
+      }
+    }
     return;
   }
   const cur = ui.cursor || { x: 0, y: 0 };
@@ -445,6 +476,7 @@ document.addEventListener('keydown', ev => {
     ui.cursor = { x: ui.inspect.x, y: ui.inspect.y };
   }
   else if (ev.key === 'D') { ui.danger = !ui.danger; refreshDanger(); }
+  else if (ev.key === 'v' || ev.key === 'V') toggleView();
   else if (ev.key === 'e' || ev.key === 'E') {
     const a = ui.active;
     if (a && a.side === 'hero' && !ui.busy) { ui.busy = true;
@@ -467,7 +499,8 @@ function frame(now) {
   else if (G.screen === 'intro') drawIntro(ctx, G, t);
   else if (G.screen === 'deploy') drawDeploy(ctx, G, t);
   else if (G.screen === 'battle' && G.B) {
-    drawBattleBoard(ctx, G.B, G.ui, t);
+    if (G.ui.view === 'top') drawBattleBoardTop(ctx, G.B, G.ui, t);
+    else drawBattleBoard(ctx, G.B, G.ui, t);
     drawBattlePanel(ctx, G, t);
   }
   drawBottomBar(ctx, G);
